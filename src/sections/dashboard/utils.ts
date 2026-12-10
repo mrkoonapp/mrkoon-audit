@@ -96,16 +96,33 @@ export function buildDashboardOverview(
         ? 'SA'
         : null;
 
+  const gmvRows = kpis.advanced_total_money?.country_breakdown;
   const productRows = kpis.advanced_products?.country_breakdown;
+  const buyerRows = kpis.advanced_buyers?.country_breakdown;
+  const sellerRows = kpis.advanced_sellers?.country_breakdown;
   const isArabic = lang.startsWith('ar');
 
-  const splitGmv = splitBy(kpis.advanced_total_money?.country_breakdown, (row) => row.total_gmv);
+  const splitGmv = splitBy(gmvRows, (row) => row.total_gmv);
   const splitProducts = splitBy(productRows, (row) => row.total_count);
   const splitNewProducts = splitBy(productRows, (row) => row.new_count);
-  const splitBuyers = splitBy(kpis.advanced_buyers?.country_breakdown, (row) => row.total_count);
-  const splitSellers = splitBy(kpis.advanced_sellers?.country_breakdown, (row) => row.total_count);
-  const splitActiveBuyers = splitBy(kpis.advanced_buyers?.country_breakdown, (row) => row.active_count);
-  const splitActiveSellers = splitBy(kpis.advanced_sellers?.country_breakdown, (row) => row.active_count);
+  const splitNewBuyers = splitBy(
+    buyerRows,
+    (row: any) => row.registered_in_period ?? row.new_count
+  );
+  const splitNewSellers = splitBy(
+    sellerRows,
+    (row: any) => row.registered_in_period ?? row.new_count
+  );
+  const splitActiveBuyers = splitBy(buyerRows, (row) => row.active_count);
+  const splitActiveSellers = splitBy(sellerRows, (row) => row.active_count);
+  const splitActiveNewBuyersSummary = splitBy(
+    buyerRows,
+    (row: any) => row.active_new_in_period ?? row.active_new_count
+  );
+  const splitActiveNewSellersSummary = splitBy(
+    sellerRows,
+    (row: any) => row.active_new_in_period ?? row.active_new_count
+  );
 
   const buyersPeriodBreakdown = kpis.buyers_with_transactions?.country_breakdown;
   const sellersPeriodBreakdown = kpis.companies_with_transactions?.country_breakdown;
@@ -151,42 +168,62 @@ export function buildDashboardOverview(
       ? { EG: targetCountry === 'EG' ? split.EG : 0, SA: targetCountry === 'SA' ? split.SA : 0 }
       : split;
 
+  const hasGmvBreakdown = Boolean(gmvRows?.length);
   const saGmvInEgp = splitGmv.SA * sarToEgpRate;
   const combinedGmvTotal = splitGmv.EG + saGmvInEgp;
 
   const gmvTotal =
     targetCountry === 'EG'
-      ? (splitGmv.EG > 0 ? splitGmv.EG : (kpis.advanced_total_money?.total ?? kpis.gmv ?? kpis.total_money ?? 0))
+      ? (hasGmvBreakdown ? splitGmv.EG : (kpis.advanced_total_money?.total ?? kpis.gmv ?? kpis.total_money ?? 0))
       : targetCountry === 'SA'
-        ? (splitGmv.SA > 0 ? splitGmv.SA : (kpis.advanced_total_money?.total ?? kpis.gmv ?? kpis.total_money ?? 0))
-        : (splitGmv.EG > 0 || splitGmv.SA > 0
+        ? (hasGmvBreakdown ? splitGmv.SA : (kpis.advanced_total_money?.total ?? kpis.gmv ?? kpis.total_money ?? 0))
+        : (hasGmvBreakdown
             ? combinedGmvTotal
             : (kpis.advanced_total_money?.total ?? kpis.gmv ?? kpis.total_money ?? 0));
 
+  const hasProductBreakdown = Boolean(productRows?.length);
   const productsTotal =
-    targetCountry && splitProducts[targetCountry] > 0
-      ? splitProducts[targetCountry]
-      : (kpis.advanced_products?.total ?? kpis.total_products ?? 0);
+    targetCountry && hasProductBreakdown
+      ? splitNewProducts[targetCountry]
+      : (kpis.advanced_products?.new_in_period ??
+        kpis.new_products ??
+        kpis.advanced_products?.total ??
+        kpis.total_products ??
+        0);
 
+  const hasBuyerBreakdown = Boolean(buyerRows?.length);
   const buyersTotal =
-    targetCountry && splitBuyers[targetCountry] > 0
-      ? splitBuyers[targetCountry]
-      : (kpis.advanced_buyers?.total ?? kpis.total_buyers ?? 0);
+    targetCountry && hasBuyerBreakdown
+      ? splitNewBuyers[targetCountry]
+      : (kpis.advanced_buyers?.registered_in_period ??
+        kpis.advanced_buyers?.total ??
+        kpis.total_buyers ??
+        0);
 
   const buyersActive =
-    targetCountry && splitActiveBuyers[targetCountry] > 0
-      ? splitActiveBuyers[targetCountry]
-      : (kpis.advanced_buyers?.active ?? kpis.active_buyers ?? 0);
+    targetCountry && hasBuyerBreakdown
+      ? splitActiveNewBuyersSummary[targetCountry]
+      : (kpis.advanced_buyers?.active_new_in_period ??
+        kpis.advanced_buyers?.active ??
+        kpis.active_buyers ??
+        0);
 
+  const hasSellerBreakdown = Boolean(sellerRows?.length);
   const sellersTotal =
-    targetCountry && splitSellers[targetCountry] > 0
-      ? splitSellers[targetCountry]
-      : (kpis.advanced_sellers?.total ?? kpis.total_sellers ?? 0);
+    targetCountry && hasSellerBreakdown
+      ? splitNewSellers[targetCountry]
+      : (kpis.advanced_sellers?.registered_in_period ??
+        kpis.advanced_sellers?.total ??
+        kpis.total_sellers ??
+        0);
 
   const sellersActive =
-    targetCountry && splitActiveSellers[targetCountry] > 0
-      ? splitActiveSellers[targetCountry]
-      : (kpis.advanced_sellers?.active ?? kpis.active_sellers ?? 0);
+    targetCountry && hasSellerBreakdown
+      ? splitActiveNewSellersSummary[targetCountry]
+      : (kpis.advanced_sellers?.active_new_in_period ??
+        kpis.advanced_sellers?.active ??
+        kpis.active_sellers ??
+        0);
 
   const companyRow = targetCountry
     ? kpis.companies_with_transactions?.country_breakdown?.find((r) => getRowCountry(r as any) === targetCountry)
@@ -260,17 +297,17 @@ export function buildDashboardOverview(
       },
       products: {
         total: productsTotal,
-        split: splitProducts,
+        split: splitNewProducts,
       },
       buyers: {
         total: buyersTotal,
         active: buyersActive,
-        split: splitBuyers,
+        split: splitNewBuyers,
       },
       sellers: {
         total: sellersTotal,
         active: sellersActive,
-        split: splitSellers,
+        split: splitNewSellers,
       },
     },
     productsChart: {

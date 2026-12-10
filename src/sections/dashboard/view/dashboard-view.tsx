@@ -134,7 +134,7 @@ export function DashboardView() {
       label: label('summary.totalProducts'),
       stat: summary?.products,
       trend: DUMMY_SUMMARY_TRENDS.products,
-      tooltip: t('dashboard.dashboard.overview.tooltips.totalProducts'),
+      tooltip: t('dashboard.dashboard.overview.tooltips.newProducts'),
       loading: queries.products.isLoading,
     },
     {
@@ -142,8 +142,8 @@ export function DashboardView() {
       label: label('summary.totalBuyers'),
       stat: summary?.buyers,
       trend: DUMMY_SUMMARY_TRENDS.buyers,
-      tooltip: t('dashboard.dashboard.overview.tooltips.totalBuyers'),
-      activeTooltip: t('dashboard.dashboard.overview.tooltips.activeBuyers'),
+      tooltip: t('dashboard.dashboard.overview.tooltips.registeredBuyers'),
+      activeTooltip: t('dashboard.dashboard.overview.tooltips.activeNewBuyers'),
       loading: queries.buyers.isLoading,
     },
     {
@@ -151,8 +151,8 @@ export function DashboardView() {
       label: label('summary.totalSellers'),
       stat: summary?.sellers,
       trend: DUMMY_SUMMARY_TRENDS.sellers,
-      tooltip: t('dashboard.dashboard.overview.tooltips.totalSellers'),
-      activeTooltip: t('dashboard.dashboard.overview.tooltips.activeSellers'),
+      tooltip: t('dashboard.dashboard.overview.tooltips.registeredSellers'),
+      activeTooltip: t('dashboard.dashboard.overview.tooltips.activeNewSellers'),
       loading: queries.sellers.isLoading,
     },
   ].filter((card) => visible(card.label));

@@ -212,8 +212,7 @@ export function useGetHomeKpisBuyersWithTransactions(filters: DashboardFilters) 
  * Executes separate queries prefixed with home/kpis concurrently over HTTP
  * and merges their responses into the consolidated IHomeKpis model.
  *
- * Totals for the first section (Total Products, Total Buyers, Total Sellers, GMV)
- * only depend on country and are NOT re-requested when changing time frames.
+ * All queries respect both the active date range and country filters.
  *
  * General KPIs (inspections, bids, bidders, new clients) are excluded by default
  * unless explicitly requested via `options.includeGeneral: true` (e.g. for Data Room).
@@ -223,11 +222,11 @@ export function useGetHomeKpis(
   options?: { includeGeneral?: boolean }
 ) {
   const generalQuery = useGetHomeKpisGeneral(filters, { enabled: !!options?.includeGeneral });
-  const sellersQuery = useGetHomeKpisSellers(filters, { countryOnly: true });
-  const buyersQuery = useGetHomeKpisBuyers(filters, { countryOnly: true });
+  const sellersQuery = useGetHomeKpisSellers(filters);
+  const buyersQuery = useGetHomeKpisBuyers(filters);
   const productsQuery = useGetHomeKpisProducts(filters);
   const auctionsQuery = useGetHomeKpisAuctions(filters);
-  const totalMoneyQuery = useGetHomeKpisTotalMoney(filters, { countryOnly: true });
+  const totalMoneyQuery = useGetHomeKpisTotalMoney(filters);
   const topTagsQuery = useGetHomeKpisTopTags(filters);
   const payRequestsQuery = useGetHomeKpisPayRequests(filters);
   const companiesWithTxQuery = useGetHomeKpisCompaniesWithTransactions(filters);
