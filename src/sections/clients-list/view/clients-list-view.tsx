@@ -1,14 +1,29 @@
 import type { DashboardFilters } from 'src/components/dashboard';
-import type { DataListTab, DataListColumn } from 'src/components/data-list-table';
+import type { ClientStage, ClientSortBy, ClientAuditItem } from 'src/api/clients-audit';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
-import Rating from '@mui/material/Rating';
+import Tab from '@mui/material/Tab';
+import Card from '@mui/material/Card';
+import Grid from '@mui/material/Grid';
+import Tabs from '@mui/material/Tabs';
+import Table from '@mui/material/Table';
+import Stack from '@mui/material/Stack';
 import Avatar from '@mui/material/Avatar';
+import Button from '@mui/material/Button';
+import Tooltip from '@mui/material/Tooltip';
+import MenuItem from '@mui/material/MenuItem';
+import TableRow from '@mui/material/TableRow';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TextField from '@mui/material/TextField';
+import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-
-import { useRouter, useSearchParams } from 'src/routes/hooks';
+import Autocomplete from '@mui/material/Autocomplete';
+import InputAdornment from '@mui/material/InputAdornment';
+import TableSortLabel from '@mui/material/TableSortLabel';
 
 import { useCustomFilter } from 'src/hooks/use-custom-filters';
 
@@ -16,217 +31,661 @@ import { fNumber } from 'src/utils/format-number';
 
 import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useGetTagGroupsList, type TagGroupOption } from 'src/api/tag-analytics';
+import {
+  useGetClientsAuditList,
+  isValidClientsDateRange,
+  useGetClientsAuditStats,
+} from 'src/api/clients-audit';
 
 import { Label } from 'src/components/label';
-import { DataListTable } from 'src/components/data-list-table';
-import { useTable, rowInPage, getComparator } from 'src/components/table';
+import { Iconify } from 'src/components/iconify';
+import { Scrollbar } from 'src/components/scrollbar';
+import { EmptyContent } from 'src/components/empty-content';
 import {
-  DashboardToolbar,
-  countActiveFilters,
-  DashboardFiltersDrawer,
-  defaultDashboardFilters,
-} from 'src/components/dashboard';
+  TableNoData,
+  TableSkeleton,
+  TablePaginationCustom,
+} from 'src/components/table';
 
-import { clientsMockData } from '../data';
-import { CLIENT_TAB_VALUES } from '../constants';
-import { applyClientFilter, countClientsByTab, getClientStatusColor } from '../utils';
+import {
+  OverviewCountryTabs,
+  OverviewPeriodFilter,
+} from 'src/sections/dashboard/components';
 
-import type { ClientListItem } from '../data';
-import type { ClientTabValue } from '../constants';
+import { ClientStatCard } from '../components/client-stat-card';
+import {
+  formatClientDateCell,
+  resolveClientTagLabel,
+  resolveClientPrimaryInterest,
+} from '../utils';
+import {
+  CLIENT_STAGES,
+  CLIENT_KPI_CONFIG,
+  CLIENT_SORT_OPTIONS,
+  getClientsDefaultFilters,
+  CLIENT_DEFAULT_ROWS_PER_PAGE,
+  CLIENT_ROWS_PER_PAGE_OPTIONS,
+} from '../constants';
 
 // ----------------------------------------------------------------------
 
-function resolveTab(value: string | null): ClientTabValue {
-  return CLIENT_TAB_VALUES.includes(value as ClientTabValue) ? (value as ClientTabValue) : 'all';
+type ColumnDef = {
+  id: ClientSortBy | 'phone' | 'tag';
+  labelKey: string;
+  sortable?: boolean;
+  align?: 'left' | 'center' | 'right';
+  minWidth?: number;
+};
+
+const COLUMNS: ColumnDef[] = [
+  { id: 'id', labelKey: 'dashboard.clientsList.columns.id', sortable: true, minWidth: 88 },
+  { id: 'name', labelKey: 'dashboard.clientsList.columns.name', sortable: true, minWidth: 220 },
+  { id: 'phone', labelKey: 'dashboard.clientsList.columns.phone', minWidth: 145 },
+  {
+    id: 'register_date',
+    labelKey: 'dashboard.clientsList.columns.registerDate',
+    sortable: true,
+    minWidth: 140,
+  },
+  {
+    id: 'first_action_date',
+    labelKey: 'dashboard.clientsList.columns.firstActionDate',
+    sortable: true,
+    minWidth: 150,
+  },
+  {
+    id: 'insurance_date',
+    labelKey: 'dashboard.clientsList.columns.insuranceDate',
+    sortable: true,
+    minWidth: 145,
+  },
+  {
+    id: 'transaction_date',
+    labelKey: 'dashboard.clientsList.columns.transactionDate',
+    sortable: true,
+    minWidth: 150,
+  },
+  { id: 'tag', labelKey: 'dashboard.clientsList.columns.tag', minWidth: 180 },
+];
+
+// ----------------------------------------------------------------------
+
+function renderDateCell(value: string | null | undefined, emptyValue: string) {
+  const formatted = formatClientDateCell(value);
+  if (!formatted) {
+    return (
+      <Typography variant="body2" sx={{ color: 'text.disabled' }}>
+        {emptyValue}
+      </Typography>
+    );
+  }
+
+  return (
+    <Tooltip title={formatted.fullDateTime} arrow placement="top">
+      <Typography variant="body2" noWrap sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        {formatted.date}
+      </Typography>
+    </Tooltip>
+  );
 }
 
 // ----------------------------------------------------------------------
 
 export function ClientsListView() {
-  const { t } = useTranslate('dashboard');
+  const { t, currentLang } = useTranslate('dashboard');
 
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const initialDashboardFilters = useMemo(() => getClientsDefaultFilters(), []);
 
-  const table = useTable({ defaultOrderBy: 'name', defaultOrder: 'asc' });
+  const { filters, setFilterHandler } = useCustomFilter<DashboardFilters>(initialDashboardFilters);
 
-  const [search, setSearch] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeTab = resolveTab(searchParams.get('tab'));
+  const [selectedTag, setSelectedTag] = useState<TagGroupOption | null>(null);
+  const [stage, setStage] = useState<ClientStage>('registered');
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [sortBy, setSortBy] = useState<ClientSortBy>('register_date');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [page, setPage] = useState(0); // 0-based for MUI TablePagination
+  const [rowsPerPage, setRowsPerPage] = useState(CLIENT_DEFAULT_ROWS_PER_PAGE);
 
-  const { filters, setFiltersHandler, clearFilters } =
-    useCustomFilter<DashboardFilters>(defaultDashboardFilters);
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === debouncedSearch) return undefined;
 
-  const activeFilterCount = useMemo(() => countActiveFilters(filters), [filters]);
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(trimmed);
+      setPage(0);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, debouncedSearch]);
 
-  const counts = useMemo(() => countClientsByTab(clientsMockData), []);
+  const { data: tagGroups = [], isLoading: isTagsLoading } = useGetTagGroupsList();
+  const isDateRangeValid = isValidClientsDateRange(filters);
 
-  const tabs: DataListTab[] = useMemo(
-    () =>
-      CLIENT_TAB_VALUES.map((value) => ({
-        value,
-        label: t(`dashboard.clientsList.tabs.${value}`),
-        count: counts[value],
-      })),
-    [t, counts]
+  const statsQuery = useGetClientsAuditStats(
+    {
+      period: filters.period,
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      country: filters.country,
+      tagId: selectedTag?.id ?? null,
+    },
+    { enabled: isDateRangeValid }
   );
 
-  const filtered = useMemo(
+  const listQuery = useGetClientsAuditList(
+    {
+      period: filters.period,
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      country: filters.country,
+      tagId: selectedTag?.id ?? null,
+      stage,
+      search: debouncedSearch,
+      sortBy,
+      sortDir,
+      page: page + 1, // 1-based for backend
+      perPage: rowsPerPage,
+    },
+    { enabled: isDateRangeValid }
+  );
+
+  const stats = statsQuery.data;
+  const rows: ClientAuditItem[] = listQuery.data?.data ?? [];
+  const totalRows = listQuery.data?.total ?? 0;
+  const isError = statsQuery.isError && !stats && listQuery.isError && !listQuery.data;
+  const notFound = !listQuery.isLoading && !listQuery.isError && rows.length === 0;
+  const emptyValue = t('dashboard.clientsList.emptyValue');
+
+  const hasActiveFilters = useMemo(
     () =>
-      applyClientFilter({ data: clientsMockData, search, tab: activeTab }).sort(
-        getComparator(table.order, table.orderBy) as unknown as (
-          a: ClientListItem,
-          b: ClientListItem
-        ) => number
+      Boolean(
+        filters.country ||
+          selectedTag ||
+          stage !== 'registered' ||
+          searchInput.trim() ||
+          filters.period !== initialDashboardFilters.period ||
+          filters.startDate?.format('YYYY-MM-DD') !==
+            initialDashboardFilters.startDate?.format('YYYY-MM-DD') ||
+          filters.endDate?.format('YYYY-MM-DD') !==
+            initialDashboardFilters.endDate?.format('YYYY-MM-DD')
       ),
-    [search, activeTab, table.order, table.orderBy]
+    [filters, selectedTag, stage, searchInput, initialDashboardFilters]
   );
 
-  const pageRows = rowInPage(filtered, table.page, table.rowsPerPage);
-  const notFound = filtered.length === 0;
+  const handlePeriodChange = useCallback(
+    (update: Partial<DashboardFilters>) => {
+      setFilterHandler(update);
+      setPage(0);
+    },
+    [setFilterHandler]
+  );
 
-  const handleTabChange = (value: string) => {
-    table.onResetPage();
-    router.push(value === 'all' ? '?' : `?tab=${value}`);
+  const handleCountryChange = useCallback(
+    (country: string) => {
+      setFilterHandler({ country });
+      setPage(0);
+    },
+    [setFilterHandler]
+  );
+
+  const handleStageToggle = useCallback((nextStage: ClientStage) => {
+    setStage((prev) => (prev === nextStage && nextStage !== 'registered' ? 'registered' : nextStage));
+    setPage(0);
+  }, []);
+
+  const handleSort = useCallback(
+    (columnId: ClientSortBy) => {
+      if (sortBy === columnId) {
+        setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setSortBy(columnId);
+        setSortDir(columnId === 'name' || columnId === 'id' ? 'asc' : 'desc');
+      }
+      setPage(0);
+    },
+    [sortBy]
+  );
+
+  const handleResetFilters = useCallback(() => {
+    setFilterHandler(initialDashboardFilters);
+    setSelectedTag(null);
+    setStage('registered');
+    setSearchInput('');
+    setDebouncedSearch('');
+    setSortBy('register_date');
+    setSortDir('desc');
+    setPage(0);
+  }, [setFilterHandler, initialDashboardFilters]);
+
+  const handleRetry = useCallback(() => {
+    statsQuery.refetch();
+    listQuery.refetch();
+  }, [statsQuery, listQuery]);
+
+  const stageCounts: Record<ClientStage, number | undefined> = {
+    all: undefined,
+    registered: stats?.registered_users,
+    verified: stats?.verified_users,
+    paid_insurance: stats?.paid_insurance_users,
+    transacted: stats?.transacted_users,
   };
 
-  const columns: DataListColumn<ClientListItem>[] = useMemo(
-    () => [
-      {
-        id: 'name',
-        label: t('dashboard.clientsList.columns.client'),
-        sortable: true,
-        width: 280,
-        render: (row) => (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Avatar alt={row.name} src={row.image} sx={{ width: 44, height: 44 }} />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle2" noWrap>
-                {row.name}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.disabled' }} noWrap>
-                {row.user_code}
-              </Typography>
+  const renderTagCell = (row: ClientAuditItem) => {
+    const interest = resolveClientPrimaryInterest(row, currentLang.value);
+
+    if (!interest) {
+      return (
+        <Typography variant="body2" sx={{ color: 'text.disabled' }}>
+          {emptyValue}
+        </Typography>
+      );
+    }
+
+    return (
+      <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: 'nowrap' }}>
+        <Tooltip title={interest.label} arrow placement="top">
+          <Label
+            variant="soft"
+            color={interest.isFallback ? 'default' : 'primary'}
+            sx={{ maxWidth: 160 }}
+          >
+            <Box
+              component="span"
+              sx={{
+                display: 'block',
+                lineHeight: 1.4,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {interest.label}
             </Box>
-          </Box>
-        ),
-      },
-      {
-        id: 'phone',
-        label: t('dashboard.clientsList.columns.phone'),
-        hideOnMobile: true,
-        render: (row) => row.phone,
-      },
-      {
-        id: 'country',
-        label: t('dashboard.clientsList.columns.country'),
-        hideOnMobile: true,
-        render: (row) => (
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-            <Box component="span" sx={{ fontSize: 20, lineHeight: 1 }}>
-              {row.country.flag}
-            </Box>
-            {row.country.name}
-          </Box>
-        ),
-      },
-      {
-        id: 'rate',
-        label: t('dashboard.clientsList.columns.rate'),
-        sortable: true,
-        hideOnMobile: true,
-        render: (row) => (
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-            <Rating value={row.rate} precision={0.1} readOnly size="small" max={5} />
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {row.rate}
-            </Typography>
-          </Box>
-        ),
-      },
-      {
-        id: 'wallet',
-        label: t('dashboard.clientsList.columns.wallet'),
-        align: 'right',
-        sortable: true,
-        render: (row) => `${fNumber(row.wallet)}${row.currency}`,
-      },
-      {
-        id: 'status',
-        label: t('dashboard.clientsList.columns.status'),
-        align: 'center',
-        sortable: true,
-        render: (row) => (
-          <Label variant="soft" color={getClientStatusColor(row.status)}>
-            {t(`dashboard.clientsList.status.${row.status}`)}
           </Label>
-        ),
-      },
-    ],
-    [t]
-  );
+        </Tooltip>
+
+        {interest.extraLabels.length > 0 && (
+          <Tooltip title={interest.extraLabels.join(', ')} arrow placement="top">
+            <Label variant="soft" color="default" sx={{ flexShrink: 0, cursor: 'help' }}>
+              {t('dashboard.clientsList.moreTags', { count: interest.extraLabels.length })}
+            </Label>
+          </Tooltip>
+        )}
+      </Stack>
+    );
+  };
 
   return (
     <DashboardContent maxWidth="xl">
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        {t('dashboard.clientsList.title')}
-      </Typography>
-
-      <DashboardToolbar
-        searchValue={search}
-        onSearchChange={(value) => {
-          setSearch(value);
-          table.onResetPage();
+      {/* Header — title + country tabs */}
+      <Box
+        sx={{
+          mb: 3,
+          gap: 2,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          justifyContent: 'space-between',
         }}
-        onOpenFilters={() => setFiltersOpen(true)}
-        searchPlaceholder={t('dashboard.shared.search')}
-        filterLabel={t('dashboard.shared.filter')}
-        activeFilterCount={activeFilterCount}
-      />
+      >
+        <Box>
+          <Typography variant="h4">{t('dashboard.clientsList.title')}</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {t('dashboard.clientsList.subtitle')}
+          </Typography>
+        </Box>
 
-      <DataListTable
-        columns={columns}
-        rows={pageRows}
-        totalRows={filtered.length}
-        table={table}
-        getRowId={(row) => String(row.id)}
-        onViewRow={() => {}}
-        viewLabel={t('dashboard.shared.view')}
-        tabs={tabs}
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        notFound={notFound}
-      />
+        <OverviewCountryTabs value={filters.country} onChange={handleCountryChange} />
+      </Box>
 
-      <DashboardFiltersDrawer
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        filters={filters}
-        onApply={(next) => {
-          setFiltersHandler(next);
-          table.onResetPage();
-        }}
-        onReset={clearFilters}
-        labels={{
-          title: t('dashboard.shared.filters.title'),
-          date: t('dashboard.shared.filters.date'),
-          startDate: t('dashboard.shared.filters.startDate'),
-          endDate: t('dashboard.shared.filters.endDate'),
-          country: t('dashboard.shared.filters.country'),
-          countryPlaceholder: t('dashboard.shared.filters.countryPlaceholder'),
-          allCountries: t('dashboard.shared.filters.allCountries'),
-          apply: t('dashboard.shared.filters.apply'),
-          reset: t('dashboard.shared.filters.reset'),
-          dateError: t('dashboard.shared.filters.dateError'),
-          period: t('dashboard.shared.filters.period'),
-          periodAllTime: t('dashboard.shared.filters.periodAllTime'),
-          periodWeekly: t('dashboard.shared.filters.periodWeekly'),
-          periodMonthly: t('dashboard.shared.filters.periodMonthly'),
-          periodQuarterly: t('dashboard.shared.filters.periodQuarterly'),
-          periodYearly: t('dashboard.shared.filters.periodYearly'),
-          periodCustom: t('dashboard.shared.filters.periodCustom'),
-        }}
-      />
+      {/* Global Filters — Period + Main Tag (level 0) */}
+      <Card sx={{ p: 2, mb: 3 }}>
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={2}
+          alignItems={{ xs: 'stretch', md: 'center' }}
+          justifyContent="space-between"
+          flexWrap="wrap"
+          useFlexGap
+        >
+          <OverviewPeriodFilter filters={filters} onChange={handlePeriodChange} />
+
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+          >
+            <Autocomplete
+              size="small"
+              options={tagGroups}
+              loading={isTagsLoading}
+              value={selectedTag}
+              onChange={(_event, newValue) => {
+                setSelectedTag(newValue);
+                setPage(0);
+              }}
+              isOptionEqualToValue={(option, value) => option.id === value.id}
+              getOptionLabel={(option) =>
+                resolveClientTagLabel(option.name, currentLang.value) || String(option.id)
+              }
+              sx={{ width: { xs: 1, sm: 260 } }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={t('dashboard.clientsList.filters.tagLabel')}
+                  placeholder={t('dashboard.clientsList.filters.tagPlaceholder')}
+                  slotProps={{
+                    input: {
+                      ...params.InputProps,
+                      startAdornment: (
+                        <>
+                          <InputAdornment position="start">
+                            <Iconify
+                              icon="solar:tag-bold-duotone"
+                              width={18}
+                              sx={{ color: 'text.disabled' }}
+                            />
+                          </InputAdornment>
+                          {params.InputProps.startAdornment}
+                        </>
+                      ),
+                    },
+                  }}
+                />
+              )}
+            />
+
+            {hasActiveFilters && (
+              <Button
+                color="inherit"
+                variant="soft"
+                onClick={handleResetFilters}
+                startIcon={<Iconify icon="solar:restart-bold" width={18} />}
+                sx={{ flexShrink: 0 }}
+              >
+                {t('dashboard.clientsList.filters.reset')}
+              </Button>
+            )}
+          </Stack>
+        </Stack>
+      </Card>
+
+      {isError ? (
+        <EmptyContent
+          filled
+          title={t('dashboard.clientsList.error.title')}
+          description={t('dashboard.clientsList.error.description')}
+          action={
+            <Button
+              variant="outlined"
+              color="inherit"
+              onClick={handleRetry}
+              startIcon={<Iconify icon="solar:restart-bold" />}
+              sx={{ mt: 2 }}
+            >
+              {t('dashboard.clientsList.error.retry')}
+            </Button>
+          }
+          sx={{ py: 10 }}
+        />
+      ) : (
+        <>
+          {/* 4 Main KPI Cards */}
+          <Grid container spacing={3} sx={{ mb: 3 }}>
+            {CLIENT_KPI_CONFIG.map((kpi) => (
+              <Grid key={kpi.key} size={{ xs: 12, sm: 6, md: 3 }}>
+                <ClientStatCard
+                  label={t(`dashboard.clientsList.stats.${kpi.key}`)}
+                  hint={t(`dashboard.clientsList.stats.${kpi.key}Hint`)}
+                  value={stats?.[kpi.responseField] ?? 0}
+                  icon={kpi.icon}
+                  color={kpi.color}
+                  active={stage === kpi.stage}
+                  loading={statsQuery.isLoading}
+                  onClick={() => handleStageToggle(kpi.stage)}
+                />
+              </Grid>
+            ))}
+          </Grid>
+
+          {/* Paginated & Sortable Clients Table */}
+          <Card>
+            <Tabs
+              value={stage}
+              onChange={(_event, value: ClientStage) => {
+                setStage(value);
+                setPage(0);
+              }}
+              sx={(theme) => ({
+                px: 2.5,
+                boxShadow: `inset 0 -2px 0 0 ${theme.vars.palette.divider}`,
+              })}
+            >
+              {CLIENT_STAGES.map((stageValue) => {
+                const count = stageCounts[stageValue];
+                return (
+                  <Tab
+                    key={stageValue}
+                    value={stageValue}
+                    label={
+                      <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+                        {t(`dashboard.clientsList.stages.${stageValue}`)}
+                        {count !== undefined && (
+                          <Label
+                            variant={stage === stageValue ? 'filled' : 'soft'}
+                            color={stage === stageValue ? 'primary' : 'default'}
+                          >
+                            {fNumber(count)}
+                          </Label>
+                        )}
+                      </Box>
+                    }
+                  />
+                );
+              })}
+            </Tabs>
+
+            {/* Table toolbar: search + sort selector */}
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              justifyContent="space-between"
+              sx={{ p: 2.5 }}
+            >
+              <TextField
+                size="small"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder={t('dashboard.clientsList.filters.searchPlaceholder')}
+                sx={{ width: { xs: 1, sm: 320 } }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Iconify icon="eva:search-fill" sx={{ color: 'text.disabled' }} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+
+              <Stack direction="row" spacing={1} alignItems="center">
+                <TextField
+                  select
+                  size="small"
+                  label={t('dashboard.clientsList.filters.sortBy')}
+                  value={sortBy}
+                  onChange={(event) => {
+                    setSortBy(event.target.value as ClientSortBy);
+                    setPage(0);
+                  }}
+                  sx={{ minWidth: 190 }}
+                >
+                  {CLIENT_SORT_OPTIONS.map((option) => (
+                    <MenuItem key={option.value} value={option.value}>
+                      {t(option.labelKey)}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <Tooltip
+                  arrow
+                  placement="top"
+                  title={
+                    sortDir === 'asc'
+                      ? t('dashboard.clientsList.filters.sortAsc')
+                      : t('dashboard.clientsList.filters.sortDesc')
+                  }
+                >
+                  <IconButton
+                    color="default"
+                    onClick={() => {
+                      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+                      setPage(0);
+                    }}
+                    sx={(theme) => ({
+                      border: `1px solid ${theme.vars.palette.divider}`,
+                      borderRadius: 1,
+                    })}
+                  >
+                    <Iconify
+                      icon={sortDir === 'asc' ? 'eva:arrow-upward-fill' : 'eva:arrow-downward-fill'}
+                      width={20}
+                    />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+            </Stack>
+
+            <Scrollbar>
+              <Table
+                sx={{
+                  minWidth: 1080,
+                  opacity: listQuery.isPlaceholderData ? 0.6 : 1,
+                  transition: 'opacity 0.2s',
+                }}
+              >
+                <TableHead>
+                  <TableRow>
+                    {COLUMNS.map((col) => {
+                      const isActive = col.sortable && sortBy === col.id;
+                      return (
+                        <TableCell
+                          key={col.id}
+                          align={col.align ?? 'left'}
+                          sortDirection={isActive ? sortDir : false}
+                          sx={{ minWidth: col.minWidth, whiteSpace: 'nowrap' }}
+                        >
+                          {col.sortable ? (
+                            <TableSortLabel
+                              active={isActive}
+                              direction={isActive ? sortDir : 'desc'}
+                              onClick={() => handleSort(col.id as ClientSortBy)}
+                            >
+                              {t(col.labelKey)}
+                            </TableSortLabel>
+                          ) : (
+                            t(col.labelKey)
+                          )}
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                </TableHead>
+
+                <TableBody>
+                  {listQuery.isLoading ? (
+                    <TableSkeleton rowCount={rowsPerPage} cellCount={COLUMNS.length} />
+                  ) : listQuery.isError ? (
+                    <TableRow>
+                      <TableCell colSpan={COLUMNS.length}>
+                        <EmptyContent
+                          title={t('dashboard.clientsList.error.title')}
+                          description={t('dashboard.clientsList.error.description')}
+                          action={
+                            <Button
+                              variant="outlined"
+                              color="inherit"
+                              onClick={() => listQuery.refetch()}
+                              startIcon={<Iconify icon="solar:restart-bold" />}
+                              sx={{ mt: 2 }}
+                            >
+                              {t('dashboard.clientsList.error.retry')}
+                            </Button>
+                          }
+                          sx={{ py: 6 }}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    rows.map((row) => (
+                      <TableRow key={row.id} hover>
+                        <TableCell sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                          #{row.id}
+                        </TableCell>
+
+                        <TableCell>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <Avatar
+                              alt={row.name ?? undefined}
+                              src={row.image ?? undefined}
+                              sx={{ width: 36, height: 36, flexShrink: 0 }}
+                            />
+                            <Typography variant="subtitle2" noWrap sx={{ maxWidth: 200 }}>
+                              {row.name || emptyValue}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {row.phone ? (
+                            <Typography
+                              variant="body2"
+                              component="span"
+                              dir="ltr"
+                              sx={{
+                                display: 'inline-block',
+                                fontVariantNumeric: 'tabular-nums',
+                              }}
+                            >
+                              {row.phone}
+                            </Typography>
+                          ) : (
+                            <Typography variant="body2" sx={{ color: 'text.disabled' }}>
+                              {emptyValue}
+                            </Typography>
+                          )}
+                        </TableCell>
+
+                        <TableCell>{renderDateCell(row.register_date, emptyValue)}</TableCell>
+                        <TableCell>{renderDateCell(row.first_action_date, emptyValue)}</TableCell>
+                        <TableCell>{renderDateCell(row.insurance_date, emptyValue)}</TableCell>
+                        <TableCell>{renderDateCell(row.transaction_date, emptyValue)}</TableCell>
+                        <TableCell>{renderTagCell(row)}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+
+                  {!listQuery.isLoading && !listQuery.isError && <TableNoData notFound={notFound} />}
+                </TableBody>
+              </Table>
+            </Scrollbar>
+
+            <TablePaginationCustom
+              page={page}
+              count={totalRows}
+              rowsPerPage={rowsPerPage}
+              rowsPerPageOptions={CLIENT_ROWS_PER_PAGE_OPTIONS}
+              onPageChange={(_event, newPage) => setPage(newPage)}
+              onRowsPerPageChange={(event) => {
+                setRowsPerPage(parseInt(event.target.value, 10));
+                setPage(0);
+              }}
+            />
+          </Card>
+        </>
+      )}
     </DashboardContent>
   );
 }

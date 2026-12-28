@@ -325,14 +325,48 @@
     },
     "clientsList": {
       "title": "العملاء",
+      "subtitle": "نظرة عامة • مسار ونشاط المشترين",
+      "stats": {
+        "registered": "المستخدمون المسجلون",
+        "registeredHint": "المشترون الذين أنشأوا حسابًا خلال الفترة المحددة",
+        "verified": "المستخدمون الموثقون",
+        "verifiedHint": "المشترون الذين قاموا بإجراء واحد على الأقل (طلب دفع، مزايدة، تأمين مدفوع، أو معاملة)",
+        "paidInsurance": "دافعو التأمين",
+        "paidInsuranceHint": "المشترون الذين دفعوا تأمينًا واحدًا على الأقل",
+        "transacted": "أصحاب المعاملات",
+        "transactedHint": "المشترون الذين أتمّوا معاملة واحدة على الأقل"
+      },
+      "stages": {
+        "all": "الكل",
+        "registered": "مسجل",
+        "verified": "موثق",
+        "paid_insurance": "دفع تأمين",
+        "transacted": "أتم معاملة"
+      },
+      "filters": {
+        "tagLabel": "الوسم الرئيسي",
+        "tagPlaceholder": "كل الوسوم الرئيسية",
+        "searchPlaceholder": "ابحث بالرقم التعريفي أو الاسم أو الهاتف...",
+        "reset": "إعادة تعيين",
+        "sortBy": "ترتيب حسب",
+        "sortAsc": "ترتيب تصاعدي",
+        "sortDesc": "ترتيب تنازلي"
+      },
       "tabs": {
         "all": "الكل",
         "client": "عملاء",
         "company": "الشركات"
       },
       "columns": {
+        "id": "الرقم",
+        "name": "الاسم",
         "client": "العميل",
         "phone": "الهاتف",
+        "registerDate": "تاريخ التسجيل",
+        "firstActionDate": "تاريخ أول إجراء",
+        "insuranceDate": "تاريخ التأمين",
+        "transactionDate": "تاريخ المعاملة",
+        "tag": "الوسم الرئيسي / الفئة",
         "country": "الدولة",
         "rate": "التقييم",
         "wallet": "المحفظة",
@@ -341,6 +375,13 @@
       "status": {
         "active": "نشط",
         "inactive": "غير نشط"
+      },
+      "emptyValue": "—",
+      "moreTags": "+{{count}}",
+      "error": {
+        "title": "تعذّر تحميل بيانات العملاء",
+        "description": "حدث خطأ أثناء جلب إحصائيات العملاء.",
+        "retry": "إعادة المحاولة"
       }
     },
     "tagReport": {
