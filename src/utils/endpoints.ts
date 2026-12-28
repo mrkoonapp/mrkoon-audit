@@ -79,6 +79,10 @@ export const endpoints = {
     onboarding: {
       kpis: 'audit/onboarding/kpis',
     },
+    clients: {
+      stats: 'audit/clients/stats',
+      list: 'audit/clients/list',
+    },
     tags: {
       scorecard: 'audit/tags/scorecard',
       trend: 'audit/tags/trend',
