@@ -1,46 +1,56 @@
-import type { LabelColor } from 'src/components/label';
+import type { LocalizedLabel, ClientAuditItem } from 'src/api/clients-audit';
 
-import { CLIENT_STATUS_COLORS } from './constants';
-
-import type { ClientTabValue } from './constants';
-import type { ClientListItem, ClientListStatus } from './data';
+import { fDate, fDateTime } from 'src/utils/format-time';
+import { getLocalizedText } from 'src/utils/format-string';
 
 // ----------------------------------------------------------------------
 
-export function getClientStatusColor(status: ClientListStatus): LabelColor {
-  return CLIENT_STATUS_COLORS[status] ?? 'default';
+export function resolveClientTagLabel(
+  value: LocalizedLabel | null | undefined,
+  lang: string
+): string {
+  return getLocalizedText(value as any, lang);
 }
 
-// ----------------------------------------------------------------------
+export function resolveClientPrimaryInterest(
+  row: Pick<ClientAuditItem, 'main_tag' | 'tags' | 'category_fallback'>,
+  lang: string
+): { label: string; extraLabels: string[]; isFallback: boolean } | null {
+  if (row.main_tag) {
+    const label = resolveClientTagLabel(row.main_tag.name, lang);
+    const extraLabels = (row.tags ?? [])
+      .filter((tag) => tag.id !== row.main_tag?.id)
+      .map((tag) => resolveClientTagLabel(tag.name, lang))
+      .filter(Boolean);
 
-type ApplyFilterProps = {
-  data: ClientListItem[];
-  search: string;
-  tab: ClientTabValue;
-};
+    if (label) {
+      return { label, extraLabels, isFallback: false };
+    }
+  }
 
-/** Client-side tab (role) + search filtering over the mock clients. */
-export function applyClientFilter({ data, search, tab }: ApplyFilterProps): ClientListItem[] {
-  const query = search.trim().toLowerCase();
+  if (row.category_fallback) {
+    const label = resolveClientTagLabel(row.category_fallback.name, lang);
+    if (label) {
+      return { label, extraLabels: [], isFallback: true };
+    }
+  }
 
-  return data.filter((item) => {
-    const matchesTab = tab === 'all' || item.role === tab;
-
-    const matchesSearch =
-      !query ||
-      item.name.toLowerCase().includes(query) ||
-      item.user_code.toLowerCase().includes(query) ||
-      item.phone.toLowerCase().includes(query);
-
-    return matchesTab && matchesSearch;
-  });
+  return null;
 }
 
-/** Count of clients per tab — feeds the tab count badges. */
-export function countClientsByTab(data: ClientListItem[]) {
+export function formatClientDateCell(
+  dateStr: string | null | undefined
+): { date: string; fullDateTime: string } | null {
+  if (!dateStr) return null;
+
+  const formattedDate = fDate(dateStr);
+  if (formattedDate === 'Invalid date') return null;
+
+  const hasTime = dateStr.includes(' ') || dateStr.includes('T');
+  const fullDateTime = hasTime ? fDateTime(dateStr) : formattedDate;
+
   return {
-    all: data.length,
-    client: data.filter((item) => item.role === 'client').length,
-    company: data.filter((item) => item.role === 'company').length,
+    date: formattedDate,
+    fullDateTime: fullDateTime === 'Invalid date' ? formattedDate : fullDateTime,
   };
 }

@@ -97,6 +97,10 @@ export const queryKeys = {
     onboarding: {
       kpis: (filters: any) => [...queryKeys.audit.all, 'onboarding', 'kpis', filters] as const,
     },
+    clients: {
+      stats: (filters: any) => [...queryKeys.audit.all, 'clients', 'stats', filters] as const,
+      list: (filters: any) => [...queryKeys.audit.all, 'clients', 'list', filters] as const,
+    },
     tags: {
       scorecard: (params: any) => [...queryKeys.audit.all, 'tags', 'scorecard', params] as const,
       trend: (params: any) => [...queryKeys.audit.all, 'tags', 'trend', params] as const,

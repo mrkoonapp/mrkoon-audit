@@ -325,14 +325,48 @@
     },
     "clientsList": {
       "title": "Clients",
+      "subtitle": "Overview • Buyers funnel & activity",
+      "stats": {
+        "registered": "Registered users",
+        "registeredHint": "Buyers who created an account in the selected date range",
+        "verified": "Verified users",
+        "verifiedHint": "Buyers who performed at least one action (pay request, bid, paid insurance, or transaction)",
+        "paidInsurance": "Paid insurance users",
+        "paidInsuranceHint": "Buyers who paid at least one insurance deposit",
+        "transacted": "Transacted users",
+        "transactedHint": "Buyers with at least one completed transaction"
+      },
+      "stages": {
+        "all": "All",
+        "registered": "Registered",
+        "verified": "Verified",
+        "paid_insurance": "Paid insurance",
+        "transacted": "Transacted"
+      },
+      "filters": {
+        "tagLabel": "Main tag",
+        "tagPlaceholder": "All main tags",
+        "searchPlaceholder": "Search by ID, name, or phone...",
+        "reset": "Reset",
+        "sortBy": "Sort by",
+        "sortAsc": "Sort ascending",
+        "sortDesc": "Sort descending"
+      },
       "tabs": {
         "all": "All",
         "client": "Clients",
         "company": "Companies"
       },
       "columns": {
+        "id": "ID",
+        "name": "Name",
         "client": "Client",
         "phone": "Phone",
+        "registerDate": "Register date",
+        "firstActionDate": "First action date",
+        "insuranceDate": "Insurance date",
+        "transactionDate": "Transaction date",
+        "tag": "Main tag / Category",
         "country": "Country",
         "rate": "Rate",
         "wallet": "Wallet",
@@ -341,6 +375,13 @@
       "status": {
         "active": "Active",
         "inactive": "Inactive"
+      },
+      "emptyValue": "—",
+      "moreTags": "+{{count}}",
+      "error": {
+        "title": "Could not load clients",
+        "description": "Something went wrong while fetching client metrics.",
+        "retry": "Retry"
       }
     },
     "tagReport": {
