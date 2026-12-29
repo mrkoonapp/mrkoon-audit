@@ -229,10 +229,18 @@ export function ClientsListView() {
     [setFilterHandler]
   );
 
-  const handleStageToggle = useCallback((nextStage: ClientStage) => {
-    setStage((prev) => (prev === nextStage && nextStage !== 'registered' ? 'registered' : nextStage));
-    setPage(0);
-  }, []);
+  const refetchStats = statsQuery.refetch;
+
+  const handleStageToggle = useCallback(
+    (nextStage: ClientStage) => {
+      setStage((prev) =>
+        prev === nextStage && nextStage !== 'registered' ? 'registered' : nextStage
+      );
+      setPage(0);
+      refetchStats();
+    },
+    [refetchStats]
+  );
 
   const handleSort = useCallback(
     (columnId: ClientSortBy) => {
@@ -455,6 +463,7 @@ export function ClientsListView() {
               onChange={(_event, value: ClientStage) => {
                 setStage(value);
                 setPage(0);
+                refetchStats();
               }}
               sx={(theme) => ({
                 px: 2.5,
