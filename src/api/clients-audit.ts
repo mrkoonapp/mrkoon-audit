@@ -26,9 +26,12 @@ export type ClientSortBy =
 
 export type SortDir = 'asc' | 'desc';
 
+export type ClientTagType = 1 | 3;
+
 export type LocalizedLabel = string | { en?: string; ar?: string; 'ar-EG'?: string; 'ar-SA'?: string };
 
 export interface ClientsAuditFilters extends DashboardFilters {
+  tagType?: ClientTagType | null;
   tagId: number | null;
   stage: ClientStage;
   search: string;
@@ -49,6 +52,7 @@ export interface ClientTagOption {
   id: number;
   name: LocalizedLabel;
   is_primary?: boolean;
+  type?: number | null;
 }
 
 export interface ClientCategoryFallback {
@@ -94,7 +98,10 @@ export function isValidClientsDateRange(
 }
 
 export function buildClientsStatsParams(
-  filters: Pick<ClientsAuditFilters, 'period' | 'startDate' | 'endDate' | 'country' | 'tagId'>
+  filters: Pick<
+    ClientsAuditFilters,
+    'period' | 'startDate' | 'endDate' | 'country' | 'tagType' | 'tagId'
+  >
 ): Record<string, string | number> {
   const params: Record<string, string | number> = {};
 
@@ -111,6 +118,10 @@ export function buildClientsStatsParams(
 
   if (filters.country) {
     params.country_id = filters.country;
+  }
+
+  if (filters.tagType !== null && filters.tagType !== undefined) {
+    params.tag_type = filters.tagType;
   }
 
   if (filters.tagId !== null && filters.tagId !== undefined) {
@@ -145,7 +156,10 @@ export function buildClientsListParams(
 // ----------------------------------------------------------------------
 
 export function useGetClientsAuditStats(
-  filters: Pick<ClientsAuditFilters, 'period' | 'startDate' | 'endDate' | 'country' | 'tagId'>,
+  filters: Pick<
+    ClientsAuditFilters,
+    'period' | 'startDate' | 'endDate' | 'country' | 'tagType' | 'tagId'
+  >,
   options?: { enabled?: boolean }
 ) {
   const params = buildClientsStatsParams(filters);

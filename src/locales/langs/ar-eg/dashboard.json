@@ -352,6 +352,13 @@
         "sortAsc": "ترتيب تصاعدي",
         "sortDesc": "ترتيب تنازلي"
       },
+      "tagTypes": {
+        "all": "الكل",
+        "scrap": "خردة",
+        "stagnant": "رواكد",
+        "mrkoonPlus": "مركون بلس",
+        "other": "أخرى"
+      },
       "tabs": {
         "all": "الكل",
         "client": "عملاء",

@@ -352,6 +352,13 @@
         "sortAsc": "Sort ascending",
         "sortDesc": "Sort descending"
       },
+      "tagTypes": {
+        "all": "All",
+        "scrap": "Scrap",
+        "stagnant": "Stagnant",
+        "mrkoonPlus": "Mrkoon Plus",
+        "other": "Other"
+      },
       "tabs": {
         "all": "All",
         "client": "Clients",

@@ -1,6 +1,6 @@
 import type { IconifyName } from 'src/components/iconify';
 import type { DashboardFilters } from 'src/components/dashboard';
-import type { ClientStage, ClientSortBy } from 'src/api/clients-audit';
+import type { ClientStage, ClientSortBy, ClientTagType } from 'src/api/clients-audit';
 
 import { DATE_PERIODS } from 'src/utils/constants';
 
@@ -80,6 +80,15 @@ export const CLIENT_KPI_CONFIG: ClientKpiConfigItem[] = [
     icon: 'solar:transfer-horizontal-bold-duotone',
     color: 'success',
   },
+];
+
+export const CLIENT_TAG_TYPE_OPTIONS: {
+  value: 'all' | ClientTagType;
+  key: 'all' | 'scrap' | 'stagnant';
+}[] = [
+  { value: 'all', key: 'all' },
+  { value: 1, key: 'scrap' },
+  { value: 3, key: 'stagnant' },
 ];
 
 export const CLIENT_ROWS_PER_PAGE_OPTIONS = [10, 15, 25, 50];

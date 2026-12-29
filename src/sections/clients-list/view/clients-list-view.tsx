@@ -1,5 +1,10 @@
 import type { DashboardFilters } from 'src/components/dashboard';
-import type { ClientStage, ClientSortBy, ClientAuditItem } from 'src/api/clients-audit';
+import type {
+  ClientStage,
+  ClientSortBy,
+  ClientTagType,
+  ClientAuditItem,
+} from 'src/api/clients-audit';
 
 import { useMemo, useState, useEffect, useCallback } from 'react';
 
@@ -22,8 +27,10 @@ import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete';
+import ToggleButton from '@mui/material/ToggleButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import TableSortLabel from '@mui/material/TableSortLabel';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { useCustomFilter } from 'src/hooks/use-custom-filters';
 
@@ -55,14 +62,17 @@ import {
 
 import { ClientStatCard } from '../components/client-stat-card';
 import {
+  getTagTypeGroupKey,
   formatClientDateCell,
   resolveClientTagLabel,
+  filterAndSortTagGroups,
   resolveClientPrimaryInterest,
 } from '../utils';
 import {
   CLIENT_STAGES,
   CLIENT_KPI_CONFIG,
   CLIENT_SORT_OPTIONS,
+  CLIENT_TAG_TYPE_OPTIONS,
   getClientsDefaultFilters,
   CLIENT_DEFAULT_ROWS_PER_PAGE,
   CLIENT_ROWS_PER_PAGE_OPTIONS,
@@ -139,6 +149,7 @@ export function ClientsListView() {
 
   const { filters, setFilterHandler } = useCustomFilter<DashboardFilters>(initialDashboardFilters);
 
+  const [tagType, setTagType] = useState<ClientTagType | null>(null);
   const [selectedTag, setSelectedTag] = useState<TagGroupOption | null>(null);
   const [stage, setStage] = useState<ClientStage>('registered');
   const [searchInput, setSearchInput] = useState('');
@@ -160,6 +171,10 @@ export function ClientsListView() {
   }, [searchInput, debouncedSearch]);
 
   const { data: tagGroups = [], isLoading: isTagsLoading } = useGetTagGroupsList();
+  const filteredTagGroups = useMemo(
+    () => filterAndSortTagGroups(tagGroups, tagType),
+    [tagGroups, tagType]
+  );
   const isDateRangeValid = isValidClientsDateRange(filters);
 
   const statsQuery = useGetClientsAuditStats(
@@ -168,6 +183,7 @@ export function ClientsListView() {
       startDate: filters.startDate,
       endDate: filters.endDate,
       country: filters.country,
+      tagType,
       tagId: selectedTag?.id ?? null,
     },
     { enabled: isDateRangeValid }
@@ -179,6 +195,7 @@ export function ClientsListView() {
       startDate: filters.startDate,
       endDate: filters.endDate,
       country: filters.country,
+      tagType,
       tagId: selectedTag?.id ?? null,
       stage,
       search: debouncedSearch,
@@ -201,6 +218,7 @@ export function ClientsListView() {
     () =>
       Boolean(
         filters.country ||
+          tagType !== null ||
           selectedTag ||
           stage !== 'registered' ||
           searchInput.trim() ||
@@ -210,7 +228,7 @@ export function ClientsListView() {
           filters.endDate?.format('YYYY-MM-DD') !==
             initialDashboardFilters.endDate?.format('YYYY-MM-DD')
       ),
-    [filters, selectedTag, stage, searchInput, initialDashboardFilters]
+    [filters, tagType, selectedTag, stage, searchInput, initialDashboardFilters]
   );
 
   const handlePeriodChange = useCallback(
@@ -255,8 +273,22 @@ export function ClientsListView() {
     [sortBy]
   );
 
+  const handleTagTypeChange = useCallback(
+    (_event: React.MouseEvent<HTMLElement>, value: 'all' | ClientTagType | null) => {
+      if (value === null) return;
+      const nextType = value === 'all' ? null : value;
+      setTagType(nextType);
+      if (selectedTag && nextType !== null && Number(selectedTag.type) !== nextType) {
+        setSelectedTag(null);
+      }
+      setPage(0);
+    },
+    [selectedTag]
+  );
+
   const handleResetFilters = useCallback(() => {
     setFilterHandler(initialDashboardFilters);
+    setTagType(null);
     setSelectedTag(null);
     setStage('registered');
     setSearchInput('');
@@ -290,14 +322,21 @@ export function ClientsListView() {
       );
     }
 
+    const tagTooltip =
+      !interest.isFallback && interest.tagType
+        ? `${interest.label} · ${t(`dashboard.clientsList.tagTypes.${getTagTypeGroupKey(interest.tagType)}`)}`
+        : interest.label;
+
+    const labelColor = interest.isFallback
+      ? 'default'
+      : interest.tagType === 3
+        ? 'info'
+        : 'primary';
+
     return (
       <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: 'nowrap' }}>
-        <Tooltip title={interest.label} arrow placement="top">
-          <Label
-            variant="soft"
-            color={interest.isFallback ? 'default' : 'primary'}
-            sx={{ maxWidth: 160 }}
-          >
+        <Tooltip title={tagTooltip} arrow placement="top">
+          <Label variant="soft" color={labelColor} sx={{ maxWidth: 160 }}>
             <Box
               component="span"
               sx={{
@@ -362,16 +401,38 @@ export function ClientsListView() {
             direction={{ xs: 'column', sm: 'row' }}
             spacing={1.5}
             alignItems={{ xs: 'stretch', sm: 'center' }}
+            flexWrap="wrap"
+            useFlexGap
           >
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={tagType ?? 'all'}
+              onChange={handleTagTypeChange}
+              sx={{ flexShrink: 0 }}
+            >
+              {CLIENT_TAG_TYPE_OPTIONS.map((option) => (
+                <ToggleButton key={String(option.value)} value={option.value} sx={{ px: 1.75 }}>
+                  {t(`dashboard.clientsList.tagTypes.${option.key}`)}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+
             <Autocomplete
               size="small"
-              options={tagGroups}
+              options={filteredTagGroups}
               loading={isTagsLoading}
               value={selectedTag}
               onChange={(_event, newValue) => {
                 setSelectedTag(newValue);
                 setPage(0);
               }}
+              groupBy={
+                tagType === null
+                  ? (option) =>
+                      t(`dashboard.clientsList.tagTypes.${getTagTypeGroupKey(option.type)}`)
+                  : undefined
+              }
               isOptionEqualToValue={(option, value) => option.id === value.id}
               getOptionLabel={(option) =>
                 resolveClientTagLabel(option.name, currentLang.value) || String(option.id)
