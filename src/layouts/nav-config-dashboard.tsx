@@ -1,6 +1,8 @@
 import type { TFunction } from 'i18next';
 import type { NavSectionProps } from 'src/components/nav-section';
 
+import Box from '@mui/material/Box';
+
 import { paths } from 'src/routes/paths';
 
 import { CONFIG } from 'src/global-config';
@@ -23,6 +25,14 @@ const ICONS = {
   dataRoom: icon('ic-lock'),
   tagReport: icon('ic-label'),
   tagAnalytics: icon('ic-label'),
+  aiAssistant: (
+    <Box
+      component="img"
+      src={`${CONFIG.assetsDir}/assets/images/fahim/avatar.png`}
+      alt="Fahim"
+      sx={{ width: 24, height: 24, objectFit: 'contain' }}
+    />
+  ),
   blank: icon('ic-blank'),
 };
 
@@ -48,6 +58,11 @@ export function navData(t: TFunction<any, any>): NavSectionProps['data'] {
         // { title: t('operations'), path: paths.dashboard.operations, icon: ICONS.operations },
         // { title: t('dataRoom'), path: paths.dashboard.dataRoom, icon: ICONS.dataRoom },
         { title: t('tagReport'), path: paths.dashboard.tagReport, icon: ICONS.tagReport },
+        {
+          title: t('aiAssistant'),
+          path: paths.dashboard.aiAssistant,
+          icon: ICONS.aiAssistant,
+        },
       ],
     },
   ];
