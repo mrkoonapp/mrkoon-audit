@@ -70,7 +70,7 @@ export const CLIENT_KPI_CONFIG: ClientKpiConfigItem[] = [
     key: 'paidInsurance',
     stage: 'paid_insurance',
     responseField: 'paid_insurance_users',
-    icon: 'solar:shield-check-bold-duotone',
+    icon: 'solar:shield-check-bold',
     color: 'warning',
   },
   {

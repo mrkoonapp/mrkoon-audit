@@ -450,7 +450,7 @@ export function ClientsListView() {
                         <>
                           <InputAdornment position="start">
                             <Iconify
-                              icon="solar:tag-bold-duotone"
+                              icon="solar:tag-horizontal-bold-duotone"
                               width={18}
                               sx={{ color: 'text.disabled' }}
                             />
