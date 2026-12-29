@@ -160,7 +160,7 @@ export function useGetClientsAuditStats(
       return response.data.data;
     },
     enabled: options?.enabled ?? true,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
     placeholderData: keepPreviousData,
   });
 }
@@ -181,7 +181,7 @@ export function useGetClientsAuditList(
       return response.data.data;
     },
     enabled: options?.enabled ?? true,
-    staleTime: 60 * 1000,
+    staleTime: 0,
     placeholderData: keepPreviousData,
   });
 }
