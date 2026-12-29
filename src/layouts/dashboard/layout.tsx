@@ -16,6 +16,7 @@ import { useAppTour } from 'src/hooks/use-app-tour';
 import { usePermissions } from 'src/hooks/use-permissions';
 
 import { useTranslate } from 'src/locales';
+import { FahimAssistantWidget } from 'src/features/ai-assistant';
 
 import { Logo } from 'src/components/logo';
 import { AppTour } from 'src/components/app-tour';
@@ -305,6 +306,8 @@ export function DashboardLayout({
       {renderMain()}
 
       {isNavVertical && <AppTour isOpen={isTourOpen} onClose={closeTour} steps={navTourSteps} />}
+
+      <FahimAssistantWidget />
     </LayoutSection>
   );
 }

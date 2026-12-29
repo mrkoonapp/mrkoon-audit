@@ -28,6 +28,7 @@ export const paths = {
   dashboard: {
     root: ROOTS.DASHBOARD,
     blank: `${ROOTS.DASHBOARD}/blank`,
+    aiAssistant: `${ROOTS.DASHBOARD}/ai-assistant`,
     dataRoom: `${ROOTS.DASHBOARD}/data-room`,
     tagReport: `${ROOTS.DASHBOARD}/tag-report`,
     tagAnalytics: `${ROOTS.DASHBOARD}/tag-analytics`,

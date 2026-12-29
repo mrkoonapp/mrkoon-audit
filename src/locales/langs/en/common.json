@@ -313,5 +313,52 @@
     "welcomeTitle": "Hi, Welcome back",
     "welcomeDesc": "More effectively with optimized workflows",
     "needHelp": "Need help?"
+  },
+  "fahim": {
+    "name": "Fahim",
+    "subtitle": "Smart Assistant for Mrkoon Audit & Admin Dashboard",
+    "greeting": "Hi {{name}}!",
+    "greetingGuest": "Hi there!",
+    "intro": "I'm Fahim, your Mrkoon Audit assistant. Ask me anything about KPIs, clients, inspections, tags, or auctions.",
+    "mostAsked": "MOST ASKED",
+    "placeholder": "Ask Fahim anything…",
+    "send": "Send",
+    "newChat": "New chat",
+    "settings": "Connection settings",
+    "settingsTitle": "Fahim Connection Settings",
+    "expand": "Open full page",
+    "close": "Close",
+    "wasHelpful": "Was Fahim helpful?",
+    "tickle": "Hehe, that tickles!",
+    "fabTitle": "Hi, I'm Fahim 👋",
+    "fabSubtitle": "Ask me anything about your Audit Dashboard.",
+    "errorReply": "Could not reach Fahim. Please check your connection settings and try again.",
+    "featured": {
+      "overview": "Overview KPIs & GMV",
+      "clients": "Clients Funnel",
+      "inspections": "Inspection Board"
+    },
+    "suggestions": {
+      "overviewSummary": "Give me a summary of our Overview KPIs, GMV, and active users.",
+      "clientsFunnel": "Show the clients funnel stats: registered, verified, paid insurance, and transacted.",
+      "inspectionBoard": "Summarize the current inspection board and overdue products.",
+      "topTags": "Top tags by GMV",
+      "auctionsRate": "Auctions success rate",
+      "topSellers": "Top performing sellers",
+      "compareCountries": "Compare Egypt vs Saudi Arabia"
+    },
+    "statusLabels": {
+      "thinking": "Thinking...",
+      "analyzing": "Analyzing your question...",
+      "fetching": "Fetching live dashboard data...",
+      "overviewKpis": "Pulling Overview KPIs...",
+      "clients": "Querying clients funnel...",
+      "inspections": "Checking inspection board...",
+      "tags": "Loading tag investment report...",
+      "auctions": "Analyzing auctions data...",
+      "searchingApis": "Finding the right API...",
+      "executingApi": "Fetching live data...",
+      "finalizing": "Preparing your summary..."
+    }
   }
 }

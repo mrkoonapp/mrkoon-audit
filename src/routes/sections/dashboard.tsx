@@ -27,6 +27,7 @@ const DataRoomPage = lazyWithRetry(() => import('src/pages/dashboard/data-room')
 const TagReportPage = lazyWithRetry(() => import('src/pages/dashboard/tag-report'));
 const TagAnalyticsPage = lazyWithRetry(() => import('src/pages/dashboard/tag-analytics'));
 const InspectionBoardPage = lazyWithRetry(() => import('src/pages/dashboard/inspection-board'));
+const AiAssistantPage = lazyWithRetry(() => import('src/pages/dashboard/ai-assistant'));
 const BlankPage = lazyWithRetry(() => import('src/pages/dashboard/blank'));
 
 // ----------------------------------------------------------------------
@@ -63,6 +64,7 @@ export const dashboardRoutes: RouteObject[] = [
       { path: 'tag-report', element: <TagReportPage /> },
       { path: 'tag-analytics', element: <TagAnalyticsPage /> },
       { path: 'inspection-board', element: <InspectionBoardPage /> },
+      { path: 'ai-assistant', element: <AiAssistantPage /> },
       { path: 'blank', element: <BlankPage /> },
     ],
   },
