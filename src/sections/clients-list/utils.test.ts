@@ -9,7 +9,12 @@ import {
   isValidClientsDateRange,
 } from 'src/api/clients-audit';
 
-import { resolveClientTagLabel, resolveClientPrimaryInterest } from './utils';
+import {
+  getTagTypeGroupKey,
+  resolveClientTagLabel,
+  filterAndSortTagGroups,
+  resolveClientPrimaryInterest,
+} from './utils';
 
 // ----------------------------------------------------------------------
 
@@ -36,6 +41,7 @@ describe('buildClientsStatsParams', () => {
       startDate: dayjs('2026-10-01'),
       endDate: dayjs('2026-12-31'),
       country: '',
+      tagType: null,
       tagId: null,
     });
 
@@ -44,15 +50,32 @@ describe('buildClientsStatsParams', () => {
       date_to: '2026-12-31',
     });
   });
+
+  it('includes tag_type when filtering by scrap or stagnant', () => {
+    expect(
+      buildClientsStatsParams({
+        period: DATE_PERIODS.ALL_TIME,
+        startDate: null,
+        endDate: null,
+        country: '',
+        tagType: 3,
+        tagId: null,
+      })
+    ).toEqual({
+      period: 'all_time',
+      tag_type: 3,
+    });
+  });
 });
 
 describe('buildClientsListParams', () => {
-  it('includes pagination, sort, stage, and trimmed search', () => {
+  it('includes pagination, sort, stage, tag_type, and trimmed search', () => {
     const params = buildClientsListParams({
       period: DATE_PERIODS.MONTHLY,
       startDate: dayjs('2026-12-01'),
       endDate: dayjs('2026-12-31'),
       country: '26',
+      tagType: 1,
       tagId: 5,
       stage: 'paid_insurance',
       search: '  01001234567  ',
@@ -66,6 +89,7 @@ describe('buildClientsListParams', () => {
       date_from: '2026-12-01',
       date_to: '2026-12-31',
       country_id: '26',
+      tag_type: 1,
       tag_id: 5,
       stage: 'paid_insurance',
       search: '01001234567',
@@ -115,10 +139,10 @@ describe('resolveClientPrimaryInterest', () => {
   it('prefers main_tag with extra labels and falls back to category_fallback', () => {
     const withTags = resolveClientPrimaryInterest(
       {
-        main_tag: { id: 1, name: { en: 'Metals', ar: 'معادن' }, is_primary: true },
+        main_tag: { id: 1, name: { en: 'Metals', ar: 'معادن' }, is_primary: true, type: 1 },
         tags: [
-          { id: 1, name: { en: 'Metals', ar: 'معادن' }, is_primary: true },
-          { id: 2, name: { en: 'Paper', ar: 'ورق' }, is_primary: false },
+          { id: 1, name: { en: 'Metals', ar: 'معادن' }, is_primary: true, type: 1 },
+          { id: 2, name: { en: 'Paper', ar: 'ورق' }, is_primary: false, type: 3 },
         ],
         category_fallback: { id: 9, name: { en: 'Other', ar: 'أخرى' } },
       },
@@ -128,6 +152,7 @@ describe('resolveClientPrimaryInterest', () => {
       label: 'Metals',
       extraLabels: ['Paper'],
       isFallback: false,
+      tagType: 1,
     });
 
     const fallback = resolveClientPrimaryInterest(
@@ -142,7 +167,36 @@ describe('resolveClientPrimaryInterest', () => {
       label: 'Industrial',
       extraLabels: [],
       isFallback: true,
+      tagType: null,
     });
+  });
+});
+
+describe('getTagTypeGroupKey & filterAndSortTagGroups', () => {
+  const sampleTags = [
+    { id: 10, name: { en: 'Unknown', ar: 'غير معروف' }, type: undefined },
+    { id: 2, name: { en: 'Plus', ar: 'بلس' }, type: 2 },
+    { id: 3, name: { en: 'Stagnant', ar: 'رواكد' }, type: 3 },
+    { id: 1, name: { en: 'Scrap Metals', ar: 'معادن' }, type: 1 },
+    { id: 4, name: { en: 'Stagnant B', ar: 'رواكد ب' }, type: 3 },
+    { id: 5, name: { en: 'Wood Scrap', ar: 'أخشاب' }, type: 1 },
+  ];
+
+  it('maps tag types to translation keys', () => {
+    expect(getTagTypeGroupKey(1)).toBe('scrap');
+    expect(getTagTypeGroupKey(3)).toBe('stagnant');
+    expect(getTagTypeGroupKey(2)).toBe('mrkoonPlus');
+    expect(getTagTypeGroupKey(null)).toBe('other');
+  });
+
+  it('sorts tag groups by type order when showing all', () => {
+    const sorted = filterAndSortTagGroups(sampleTags, null);
+    expect(sorted.map((t) => t.id)).toEqual([1, 5, 3, 4, 2, 10]);
+  });
+
+  it('filters strictly to scrap or stagnant when selected', () => {
+    expect(filterAndSortTagGroups(sampleTags, 1).map((t) => t.id)).toEqual([1, 5]);
+    expect(filterAndSortTagGroups(sampleTags, 3).map((t) => t.id)).toEqual([3, 4]);
   });
 });
 

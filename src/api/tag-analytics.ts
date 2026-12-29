@@ -22,6 +22,7 @@ export interface TagGroupOption {
   name: string | { en: string; ar: string };
   name_ar?: string;
   name_en?: string;
+  type?: number;
 }
 
 export interface TagAnalyticsPeriodBreakdownItem {
