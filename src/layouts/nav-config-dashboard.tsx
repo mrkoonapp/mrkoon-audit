@@ -62,6 +62,24 @@ export function navData(t: TFunction<any, any>): NavSectionProps['data'] {
           title: t('aiAssistant'),
           path: paths.dashboard.aiAssistant,
           icon: ICONS.aiAssistant,
+          info: (
+            <Box
+              component="span"
+              sx={{
+                px: 0.75,
+                py: 0.15,
+                borderRadius: 0.75,
+                fontSize: '0.65rem',
+                fontWeight: 700,
+                lineHeight: 1.4,
+                bgcolor: 'rgba(255, 171, 0, 0.18)',
+                color: 'warning.main',
+                border: '1px solid rgba(255, 171, 0, 0.4)',
+              }}
+            >
+              {t('aiAssistantBeta', { defaultValue: 'Beta' })}
+            </Box>
+          ),
         },
       ],
     },

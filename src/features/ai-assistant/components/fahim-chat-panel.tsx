@@ -353,13 +353,30 @@ export function FahimChatPanel({ variant = 'page', onClose }: FahimChatPanelProp
         <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: 0 }}>
           <FahimAvatar size={34} />
           <Box sx={{ minWidth: 0 }}>
-            <Stack direction="row" alignItems="center" spacing={0.75}>
+            <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap>
               <Typography variant="subtitle1" sx={{ color: palette.ink, fontWeight: 700 }} noWrap>
                 {t('fahim.name', { defaultValue: 'Fahim' })}
               </Typography>
+              <Chip
+                size="small"
+                variant="outlined"
+                label={t('fahim.betaBadge', { defaultValue: 'Beta · Under Testing' })}
+                sx={{
+                  height: 20,
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  bgcolor: isDark ? 'rgba(255,171,0,0.16)' : 'rgba(255,171,0,0.14)',
+                  color: isDark ? '#FFD666' : '#B76E00',
+                  borderColor: isDark ? 'rgba(255,214,102,0.45)' : 'rgba(255,171,0,0.45)',
+                  '& .MuiChip-label': {
+                    color: 'inherit',
+                  },
+                }}
+              />
               {connectionStatus === 'connected' && (
                 <Chip
                   size="small"
+                  variant="outlined"
                   label={
                     totalEndpoints > 0
                       ? isArabic
@@ -373,16 +390,29 @@ export function FahimChatPanel({ variant = 'page', onClose }: FahimChatPanelProp
                     height: 20,
                     fontSize: '0.7rem',
                     fontWeight: 600,
-                    bgcolor: palette.mainTile,
-                    color: palette.link,
+                    bgcolor: isDark ? 'rgba(74,185,105,0.18)' : palette.mainTile,
+                    color: isDark ? '#86EFAC' : palette.link,
+                    borderColor: isDark ? 'rgba(134,239,172,0.35)' : 'transparent',
+                    '& .MuiChip-label': {
+                      color: 'inherit',
+                    },
                   }}
                 />
               )}
               {connectionStatus === 'checking' && (
                 <Chip
                   size="small"
+                  variant="outlined"
                   label={isArabic ? '...' : 'Connecting'}
-                  sx={{ height: 20, fontSize: '0.7rem' }}
+                  sx={{
+                    height: 20,
+                    fontSize: '0.7rem',
+                    color: palette.muted,
+                    borderColor: palette.chipEdge,
+                    '& .MuiChip-label': {
+                      color: 'inherit',
+                    },
+                  }}
                 />
               )}
               {connectionStatus === 'offline' && (
@@ -397,13 +427,13 @@ export function FahimChatPanel({ variant = 'page', onClose }: FahimChatPanelProp
               <Chip
                 size="small"
                 variant="outlined"
-                label={isArabic ? 'للقراءة فقط' : 'Read-Only'}
+                label={isArabic ? 'الإنتاج · للقراءة فقط' : 'Production · Read-Only'}
                 sx={{
                   height: 20,
                   fontSize: '0.68rem',
                   fontWeight: 600,
-                  color: palette.muted,
-                  borderColor: palette.chipEdge,
+                  color: isDark ? '#A7F3C0' : palette.link,
+                  borderColor: isDark ? 'rgba(127,224,160,0.4)' : alpha(palette.main, 0.35),
                 }}
               />
             </Stack>
@@ -594,13 +624,20 @@ export function FahimChatPanel({ variant = 'page', onClose }: FahimChatPanelProp
                             <Chip
                               key={`${tc.name}-${idx}`}
                               size="small"
+                              variant="outlined"
                               label={label}
                               sx={{
-                                height: 20,
-                                fontSize: '0.68rem',
-                                bgcolor: palette.mainSoft,
-                                color: palette.link,
-                                border: `1px solid ${alpha(palette.main, 0.25)}`,
+                                height: 22,
+                                fontSize: '0.7rem',
+                                fontWeight: 500,
+                                bgcolor: isDark ? 'rgba(74,185,105,0.16)' : palette.mainSoft,
+                                color: isDark ? '#A7F3C0' : palette.link,
+                                borderColor: isDark
+                                  ? 'rgba(127,224,160,0.4)'
+                                  : alpha(palette.main, 0.3),
+                                '& .MuiChip-label': {
+                                  color: 'inherit',
+                                },
                               }}
                             />
                           );
