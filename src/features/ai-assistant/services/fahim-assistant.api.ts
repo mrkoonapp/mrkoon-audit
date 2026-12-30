@@ -126,7 +126,7 @@ export function getRuntimeAdminContext(config: SmartAssistantConfig) {
 
   return {
     authToken,
-    apiBaseUrl: (config.customApiBaseUrl || '').trim() || CONFIG.serverUrl || DEFAULT_PRODUCTION_API_URL,
+    apiBaseUrl: (config.customApiBaseUrl || '').trim() || DEFAULT_PRODUCTION_API_URL,
     headers,
     displayName: userState?.name || userState?.email || 'Mrkoon Admin',
     adminId: userState?.id ? String(userState.id) : 'admin',

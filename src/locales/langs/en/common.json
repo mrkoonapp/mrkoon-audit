@@ -316,6 +316,9 @@
   },
   "fahim": {
     "name": "Fahim",
+    "betaShort": "Beta",
+    "betaBadge": "Beta · Under Testing",
+    "betaNotice": "Beta version — currently under testing (read-only live production data).",
     "subtitle": "Smart Assistant for Mrkoon Audit & Admin Dashboard",
     "greeting": "Hi {{name}}!",
     "greetingGuest": "Hi there!",

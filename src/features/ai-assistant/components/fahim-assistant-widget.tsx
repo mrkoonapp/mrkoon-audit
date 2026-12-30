@@ -153,12 +153,31 @@ export function FahimAssistantWidget() {
                 }}
                 sx={{ cursor: 'pointer', paddingInlineEnd: 2 }}
               >
-                <Typography
-                  variant="subtitle2"
-                  sx={{ color: '#FFFFFF', fontWeight: 700, fontSize: '0.84rem', lineHeight: 1.35 }}
-                >
-                  {t('fahim.fabTitle', { defaultValue: "Hi, I'm Fahim 👋" })}
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ color: '#FFFFFF', fontWeight: 700, fontSize: '0.84rem', lineHeight: 1.35 }}
+                  >
+                    {t('fahim.fabTitle', { defaultValue: "Hi, I'm Fahim 👋" })}
+                  </Typography>
+                  <Box
+                    component="span"
+                    sx={{
+                      px: 0.65,
+                      py: 0.1,
+                      borderRadius: 99,
+                      fontSize: '0.62rem',
+                      fontWeight: 700,
+                      lineHeight: 1.3,
+                      bgcolor: 'rgba(255,171,0,0.24)',
+                      color: '#FFD666',
+                      border: '1px solid rgba(255,214,102,0.45)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {t('fahim.betaShort', { defaultValue: 'Beta' })}
+                  </Box>
+                </Box>
                 <Typography
                   variant="caption"
                   sx={{ color: 'rgba(255,255,255,0.86)', display: 'block', mt: 0.25, lineHeight: 1.4 }}
@@ -166,6 +185,19 @@ export function FahimAssistantWidget() {
                   {t('fahim.fabSubtitle', {
                     defaultValue: 'Ask me anything about your Audit Dashboard.',
                   })}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: '#FFD666',
+                    display: 'block',
+                    mt: 0.35,
+                    fontSize: '0.66rem',
+                    fontWeight: 600,
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {t('fahim.betaBadge', { defaultValue: 'Beta · Under Testing' })}
                 </Typography>
               </Box>
               <IconButton
@@ -243,6 +275,27 @@ export function FahimAssistantWidget() {
               </Box>
             )}
           </Box>
+        </Box>
+        <Box
+          component="span"
+          sx={{
+            position: 'absolute',
+            top: -6,
+            right: -4,
+            pointerEvents: 'none',
+            px: 0.65,
+            py: 0.1,
+            borderRadius: 99,
+            bgcolor: '#FFAB00',
+            color: '#1C252E',
+            fontSize: '0.58rem',
+            fontWeight: 800,
+            letterSpacing: '0.04em',
+            lineHeight: 1.4,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
+          }}
+        >
+          BETA
         </Box>
       </Box>
 

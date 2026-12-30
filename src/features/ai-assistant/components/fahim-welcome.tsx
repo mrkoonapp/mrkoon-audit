@@ -74,11 +74,12 @@ export interface FahimWelcomeProps {
 
 export function FahimWelcome({ adminName, disabled = false, compact = false, onAsk }: FahimWelcomeProps) {
   const { t } = useTranslate();
-  const { palette } = useFahimTheme();
+  const { palette, isDark } = useFahimTheme();
 
   const firstName = (adminName || '').trim().split(/\s+/)[0];
-  const greeting = firstName
-    ? t('fahim.greeting', { name: firstName, defaultValue: `Hi ${firstName}!` })
+  const isolatedName = firstName ? `\u2068${firstName}\u2069` : '';
+  const greeting = isolatedName
+    ? t('fahim.greeting', { name: isolatedName, defaultValue: `Hi ${isolatedName}!` })
     : t('fahim.greetingGuest', { defaultValue: 'Hi there!' });
 
   return (
@@ -118,6 +119,49 @@ export function FahimWelcome({ adminName, disabled = false, compact = false, onA
           </Typography>
         </Box>
         <FahimHero />
+      </Stack>
+
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={1}
+        sx={{
+          mt: 1.5,
+          px: 1.5,
+          py: 0.9,
+          borderRadius: 1.5,
+          bgcolor: isDark ? 'rgba(255,171,0,0.12)' : 'rgba(255,171,0,0.10)',
+          border: `1px solid ${isDark ? 'rgba(255,214,102,0.35)' : 'rgba(255,171,0,0.35)'}`,
+        }}
+      >
+        <Box
+          component="span"
+          sx={{
+            px: 0.75,
+            py: 0.15,
+            borderRadius: 99,
+            fontSize: '0.68rem',
+            fontWeight: 700,
+            letterSpacing: '0.03em',
+            bgcolor: isDark ? 'rgba(255,171,0,0.24)' : 'rgba(255,171,0,0.22)',
+            color: isDark ? '#FFD666' : '#9A5B00',
+            flexShrink: 0,
+          }}
+        >
+          {t('fahim.betaShort', { defaultValue: 'Beta' })}
+        </Box>
+        <Typography
+          variant="caption"
+          sx={{
+            color: isDark ? '#FFE7A3' : '#7A4800',
+            lineHeight: 1.45,
+            fontWeight: 500,
+          }}
+        >
+          {t('fahim.betaNotice', {
+            defaultValue: 'Beta version — currently under testing (read-only live production data).',
+          })}
+        </Typography>
       </Stack>
 
       <Typography
@@ -210,20 +254,30 @@ export function FahimWelcome({ adminName, disabled = false, compact = false, onA
           return (
             <Chip
               key={chip.key}
+              variant="outlined"
               label={label}
               clickable
               disabled={disabled}
               onClick={() => onAsk(label)}
               sx={{
-                bgcolor: palette.chip,
-                color: palette.ink,
-                border: `1px solid ${palette.chipEdge}`,
+                height: 36,
+                px: 0.75,
+                bgcolor: isDark ? 'rgba(255,255,255,0.08)' : palette.chip,
+                color: isDark ? '#F1F7F9' : palette.ink,
+                borderColor: isDark ? 'rgba(255,255,255,0.22)' : palette.chipEdge,
                 borderRadius: 99,
-                fontSize: '0.8rem',
+                fontSize: '0.825rem',
                 fontWeight: 500,
+                transition: 'border-color 150ms ease, background-color 150ms ease, transform 150ms ease',
+                '& .MuiChip-label': {
+                  color: 'inherit',
+                  px: 1.5,
+                },
                 '&:hover': {
-                  bgcolor: palette.mainSoft,
+                  bgcolor: isDark ? 'rgba(74,185,105,0.18)' : palette.mainSoft,
                   borderColor: palette.mainEdge,
+                  color: isDark ? '#FFFFFF' : palette.ink,
+                  transform: 'translateY(-1px)',
                 },
               }}
             />
